@@ -357,6 +357,137 @@ function getRiskBadgeVariant(risk: string): 'default' | 'secondary' | 'destructi
 }
 
 // --- Canvas Renderer ---
+// --- Pixel-art Mario sprite (16x16 grid) drawn procedurally ---
+function drawMarioSprite(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, facing: 'left' | 'right', frame: number) {
+  // 16x16 pixel art Mario (0=transparent, 1=red hat, 2=skin, 3=brown hair, 4=blue overalls, 5=yellow buttons, 6=brown shoes)
+  const sprite = [
+    [0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0],
+    [0,0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],
+    [0,0,0,0,3,3,3,2,2,3,2,0,0,0,0,0],
+    [0,0,0,3,2,3,2,2,2,3,2,2,2,0,0,0],
+    [0,0,0,3,2,3,3,2,2,2,3,2,2,2,0,0],
+    [0,0,0,3,3,2,2,2,2,3,3,3,3,0,0,0],
+    [0,0,0,0,0,2,2,2,2,2,2,2,0,0,0,0],
+    [0,0,0,0,4,4,1,4,4,1,4,0,0,0,0,0],
+    [0,0,0,4,4,4,1,4,4,1,4,4,4,0,0,0],
+    [0,0,4,4,4,4,1,1,1,1,4,4,4,4,0,0],
+    [0,0,2,2,4,1,5,1,1,5,1,4,2,2,0,0],
+    [0,0,2,2,2,1,1,1,1,1,1,2,2,2,0,0],
+    [0,0,2,2,1,1,1,1,1,1,1,1,2,2,0,0],
+    [0,0,0,0,1,1,1,0,0,1,1,1,0,0,0,0],
+    [0,0,0,6,6,6,0,0,0,0,6,6,6,0,0,0],
+    [0,0,6,6,6,6,0,0,0,0,6,6,6,6,0,0],
+  ]
+  const colors: Record<number, string> = {
+    1: '#e52521', // red
+    2: '#fbb040', // skin
+    3: '#6b3e08', // brown hair
+    4: '#0050a0', // blue overalls
+    5: '#ffd700', // yellow buttons
+    6: '#6b3e08', // brown shoes
+  }
+  const pixelSize = size / 16
+  ctx.save()
+  if (facing === 'left') {
+    ctx.translate(x, y)
+    ctx.scale(-1, 1)
+    ctx.translate(-x, 0)
+  }
+  // Slight bob on alternate frames
+  const bobY = frame % 2 === 0 ? 0 : -1
+  for (let row = 0; row < 16; row++) {
+    for (let col = 0; col < 16; col++) {
+      const val = sprite[row][col]
+      if (val === 0) continue
+      ctx.fillStyle = colors[val] ?? '#fff'
+      ctx.fillRect(
+        Math.floor(x - size / 2 + col * pixelSize),
+        Math.floor(y - size + row * pixelSize + bobY),
+        Math.ceil(pixelSize),
+        Math.ceil(pixelSize)
+      )
+    }
+  }
+  ctx.restore()
+}
+
+// --- Draw pixel-art enemy (Goomba-like) ---
+function drawEnemySprite(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, type: string) {
+  const s = size / 2
+  if (type === 'goomba' || type === 'koopa' || !type) {
+    // Goomba body
+    ctx.fillStyle = '#8b4513'
+    ctx.beginPath()
+    ctx.ellipse(x, y - s * 0.4, s, s * 0.7, 0, 0, Math.PI * 2)
+    ctx.fill()
+    // Feet
+    ctx.fillStyle = '#2a1a00'
+    ctx.fillRect(x - s * 0.7, y, s * 0.5, s * 0.3)
+    ctx.fillRect(x + s * 0.2, y, s * 0.5, s * 0.3)
+    // Eyes (angry)
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(x - s * 0.5, y - s * 0.7, s * 0.35, s * 0.25)
+    ctx.fillRect(x + s * 0.15, y - s * 0.7, s * 0.35, s * 0.25)
+    ctx.fillStyle = '#000000'
+    ctx.fillRect(x - s * 0.35, y - s * 0.65, s * 0.15, s * 0.2)
+    ctx.fillRect(x + s * 0.25, y - s * 0.65, s * 0.15, s * 0.2)
+  } else {
+    // Generic enemy - red diamond with eyes
+    ctx.fillStyle = '#ff0055'
+    ctx.shadowColor = '#ff0055'
+    ctx.shadowBlur = 8
+    ctx.beginPath()
+    ctx.moveTo(x, y - s)
+    ctx.lineTo(x + s, y - s * 0.3)
+    ctx.lineTo(x, y + s * 0.4)
+    ctx.lineTo(x - s, y - s * 0.3)
+    ctx.closePath()
+    ctx.fill()
+    ctx.shadowBlur = 0
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(x - s * 0.3, y - s * 0.6, s * 0.2, s * 0.15)
+    ctx.fillRect(x + s * 0.1, y - s * 0.6, s * 0.2, s * 0.15)
+  }
+}
+
+// --- Draw question block ---
+function drawQuestionBlock(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, time: number) {
+  const bobY = Math.sin(time * 3) * 2
+  ctx.fillStyle = '#e5a100'
+  ctx.shadowColor = '#ffd700'
+  ctx.shadowBlur = 8
+  ctx.fillRect(x - size / 2, y - size + bobY, size, size)
+  ctx.shadowBlur = 0
+  ctx.strokeStyle = '#8b6914'
+  ctx.lineWidth = 2
+  ctx.strokeRect(x - size / 2, y - size + bobY, size, size)
+  // ? mark
+  ctx.fillStyle = '#fff'
+  ctx.font = `bold ${Math.floor(size * 0.6)}px monospace`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('?', x, y - size / 2 + bobY)
+  ctx.textBaseline = 'alphabetic'
+}
+
+// --- Draw coin collectible ---
+function drawCoin(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, time: number) {
+  const stretch = Math.abs(Math.sin(time * 4)) * 0.6 + 0.4
+  ctx.fillStyle = '#ffd700'
+  ctx.shadowColor = '#ffd700'
+  ctx.shadowBlur = 10
+  ctx.beginPath()
+  ctx.ellipse(x, y, size * stretch, size, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.shadowBlur = 0
+  ctx.fillStyle = '#b8860b'
+  ctx.font = `bold ${Math.floor(size)}px monospace`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('$', x, y + 1)
+  ctx.textBaseline = 'alphabetic'
+}
+
 function GameCanvas({
   level,
   actions,
@@ -384,6 +515,9 @@ function GameCanvas({
   const actionIndexRef = useRef(0)
   const isPlayingRef = useRef(false)
   const completedRef = useRef(false)
+  const globalTimeRef = useRef(0)
+  const marioFacingRef = useRef<'left' | 'right'>('right')
+  const frameCountRef = useRef(0)
 
   useEffect(() => {
     actionIndexRef.current = currentActionIndex
@@ -402,41 +536,106 @@ function GameCanvas({
     const h = canvas.height
     const scale = Math.max(w / 1200, 0.3)
     const cam = cameraXRef.current
+    const time = globalTimeRef.current
 
+    // --- Background: gradient sky ---
     const bgGrad = ctx.createLinearGradient(0, 0, 0, h)
-    bgGrad.addColorStop(0, '#0d0820')
-    bgGrad.addColorStop(0.5, '#140a2a')
-    bgGrad.addColorStop(1, '#0a0618')
+    bgGrad.addColorStop(0, '#0a0618')
+    bgGrad.addColorStop(0.3, '#0d0820')
+    bgGrad.addColorStop(0.6, '#140a2a')
+    bgGrad.addColorStop(1, '#1a0e35')
     ctx.fillStyle = bgGrad
     ctx.fillRect(0, 0, w, h)
 
-    ctx.strokeStyle = 'rgba(0, 255, 255, 0.04)'
+    // --- Parallax stars layer ---
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)'
+    for (let i = 0; i < 60; i++) {
+      const sx = ((i * 137 + 50) % (w + 200)) - (cam * 0.05) % (w + 200)
+      const sy = (i * 73 + 20) % (h * 0.5)
+      const sz = (i % 3 === 0) ? 2 : 1
+      ctx.fillRect(sx < 0 ? sx + w + 200 : sx, sy, sz, sz)
+    }
+
+    // --- Parallax mountain silhouettes ---
+    ctx.fillStyle = 'rgba(20, 10, 42, 0.8)'
+    ctx.beginPath()
+    ctx.moveTo(0, h - 80)
+    for (let mx = 0; mx <= w; mx += 30) {
+      const mh = 60 + Math.sin((mx + cam * 0.1) * 0.01) * 30 + Math.sin((mx + cam * 0.1) * 0.025) * 15
+      ctx.lineTo(mx, h - mh)
+    }
+    ctx.lineTo(w, h - 80)
+    ctx.lineTo(w, h)
+    ctx.lineTo(0, h)
+    ctx.closePath()
+    ctx.fill()
+
+    // --- Parallax hills (closer) ---
+    ctx.fillStyle = 'rgba(26, 16, 50, 0.9)'
+    ctx.beginPath()
+    ctx.moveTo(0, h - 50)
+    for (let mx = 0; mx <= w; mx += 20) {
+      const mh = 35 + Math.sin((mx + cam * 0.2) * 0.015) * 20 + Math.cos((mx + cam * 0.2) * 0.03) * 10
+      ctx.lineTo(mx, h - mh)
+    }
+    ctx.lineTo(w, h - 50)
+    ctx.lineTo(w, h)
+    ctx.lineTo(0, h)
+    ctx.closePath()
+    ctx.fill()
+
+    // --- Grid overlay (subtle) ---
+    ctx.strokeStyle = 'rgba(0, 255, 255, 0.025)'
     ctx.lineWidth = 1
-    for (let gx = -cam % 50; gx < w; gx += 50) {
+    for (let gx = -cam % 60; gx < w; gx += 60) {
       ctx.beginPath()
       ctx.moveTo(gx, 0)
       ctx.lineTo(gx, h)
       ctx.stroke()
     }
-    for (let gy = 0; gy < h; gy += 50) {
+    for (let gy = 0; gy < h; gy += 60) {
       ctx.beginPath()
       ctx.moveTo(0, gy)
       ctx.lineTo(w, gy)
       ctx.stroke()
     }
 
-    ctx.fillStyle = '#1a1040'
-    ctx.fillRect(0, h - 30, w, 30)
+    // --- Ground ---
+    const groundGrad = ctx.createLinearGradient(0, h - 40, 0, h)
+    groundGrad.addColorStop(0, '#2a1850')
+    groundGrad.addColorStop(0.3, '#1a1040')
+    groundGrad.addColorStop(1, '#0d0820')
+    ctx.fillStyle = groundGrad
+    ctx.fillRect(0, h - 40, w, 40)
+
+    // Ground surface line with glow
     ctx.strokeStyle = '#00ffff'
     ctx.lineWidth = 2
+    ctx.shadowColor = '#00ffff'
+    ctx.shadowBlur = 6
     ctx.beginPath()
-    ctx.moveTo(0, h - 30)
-    ctx.lineTo(w, h - 30)
+    ctx.moveTo(0, h - 40)
+    ctx.lineTo(w, h - 40)
+    ctx.stroke()
+    ctx.shadowBlur = 0
+
+    // Ground bricks pattern
+    ctx.strokeStyle = 'rgba(0, 255, 255, 0.08)'
+    ctx.lineWidth = 1
+    for (let gx = -(cam * 0.5) % 32; gx < w; gx += 32) {
+      ctx.beginPath()
+      ctx.moveTo(gx, h - 40)
+      ctx.lineTo(gx, h)
+      ctx.stroke()
+    }
+    ctx.beginPath()
+    ctx.moveTo(0, h - 20)
+    ctx.lineTo(w, h - 20)
     ctx.stroke()
 
     const toScreenX = (worldX: number) => worldX * scale - cam
     const toScreenY = (worldY: number) => {
-      return 30 + (worldY / 500) * (h - 60)
+      return 30 + (worldY / 500) * (h - 70)
     }
 
     const segments = Array.isArray(level?.segments) ? level.segments : []
@@ -448,151 +647,296 @@ function GameCanvas({
       const powerups = Array.isArray(seg?.powerups) ? seg.powerups : []
       const collectibles = Array.isArray(seg?.collectibles) ? seg.collectibles : []
 
+      // --- Platforms (brick-style with depth) ---
       platforms.forEach((p) => {
         const px = toScreenX(p.x)
         const py = toScreenY(p.y)
         const pw = (p.width || 100) * scale
+        const ph = 22
         if (px + pw < -50 || px > w + 50) return
 
-        ctx.fillStyle = p.type === 'breakable' ? '#2a1a40' : p.type === 'moving' ? '#1a2a40' : '#151030'
-        ctx.fillRect(px, py, pw, 14)
-        ctx.strokeStyle = p.type === 'moving' ? '#00ff88' : p.type === 'breakable' ? '#ff8800' : '#00ffff'
-        ctx.lineWidth = 2
-        ctx.strokeRect(px, py, pw, 14)
+        // Platform body
+        const platColor = p.type === 'breakable' ? '#8b4513' : p.type === 'moving' ? '#1a3a50' : '#553322'
+        const platHighlight = p.type === 'breakable' ? '#a0522d' : p.type === 'moving' ? '#224a60' : '#664433'
+        const platBorder = p.type === 'moving' ? '#00ff88' : p.type === 'breakable' ? '#ff8800' : '#00cccc'
 
+        // Shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'
+        ctx.fillRect(px + 3, py + 3, pw, ph)
+
+        // Main body
+        ctx.fillStyle = platColor
+        ctx.fillRect(px, py, pw, ph)
+
+        // Top highlight
+        ctx.fillStyle = platHighlight
+        ctx.fillRect(px, py, pw, 4)
+
+        // Brick lines
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)'
+        ctx.lineWidth = 1
+        const brickW = 20 * scale
+        for (let bx = px + brickW; bx < px + pw; bx += brickW) {
+          ctx.beginPath()
+          ctx.moveTo(bx, py)
+          ctx.lineTo(bx, py + ph)
+          ctx.stroke()
+        }
+        ctx.beginPath()
+        ctx.moveTo(px, py + ph / 2)
+        ctx.lineTo(px + pw, py + ph / 2)
+        ctx.stroke()
+
+        // Border glow
+        ctx.strokeStyle = platBorder
+        ctx.lineWidth = 2
+        ctx.shadowColor = platBorder
+        ctx.shadowBlur = p.type === 'moving' ? 8 : 4
+        ctx.strokeRect(px, py, pw, ph)
+        ctx.shadowBlur = 0
+
+        // Moving platform indicator
         if (p.type === 'moving') {
-          ctx.fillStyle = 'rgba(0, 255, 136, 0.1)'
-          ctx.fillRect(px, py, pw, 14)
+          ctx.fillStyle = 'rgba(0, 255, 136, 0.08)'
+          ctx.fillRect(px, py, pw, ph)
+          // Arrow indicators
+          ctx.fillStyle = '#00ff88'
+          ctx.font = '10px monospace'
+          ctx.textAlign = 'center'
+          ctx.fillText('\u2194', px + pw / 2, py + ph / 2 + 4)
         }
       })
 
+      // --- Enemies (sprite-based) ---
       enemies.forEach((e) => {
         const ex = toScreenX(e.x)
-        const ey = toScreenY(e.y) - 20
+        const ey = toScreenY(e.y)
         if (ex < -50 || ex > w + 50) return
 
-        ctx.fillStyle = '#ff0055'
-        ctx.shadowColor = '#ff0055'
-        ctx.shadowBlur = 8
-        ctx.beginPath()
-        ctx.moveTo(ex, ey - 14)
-        ctx.lineTo(ex - 10, ey + 6)
-        ctx.lineTo(ex + 10, ey + 6)
-        ctx.closePath()
-        ctx.fill()
-        ctx.shadowBlur = 0
+        drawEnemySprite(ctx, ex, ey, 24, e.type ?? '')
 
-        ctx.fillStyle = '#ff0055'
-        ctx.font = '9px monospace'
+        // Health bar
+        const barW = 24
+        const hp = e.health ?? 1
+        const maxHp = Math.max(hp, 3)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)'
+        ctx.fillRect(ex - barW / 2, ey - 24, barW, 4)
+        ctx.fillStyle = hp > 2 ? '#00ff00' : hp > 1 ? '#ffff00' : '#ff0055'
+        ctx.fillRect(ex - barW / 2, ey - 24, barW * (hp / maxHp), 4)
+
+        // Name label
+        ctx.fillStyle = '#ff6688'
+        ctx.font = '8px monospace'
         ctx.textAlign = 'center'
-        ctx.fillText((e.type ?? '').toUpperCase(), ex, ey - 18)
+        ctx.fillText((e.type ?? '').toUpperCase(), ex, ey - 28)
       })
 
+      // --- Hazards (animated) ---
       hazards.forEach((hz) => {
         const hx = toScreenX(hz.x)
         const hy = toScreenY(hz.y)
         if (hx < -50 || hx > w + 50) return
 
-        ctx.fillStyle = '#ff8800'
-        ctx.shadowColor = '#ff8800'
-        ctx.shadowBlur = 6
-        for (let s = -12; s <= 12; s += 8) {
+        const hType = hz.type ?? 'spikes'
+        if (hType === 'fire' || hType === 'fire_bar' || hType === 'lava') {
+          // Animated fire/lava
+          ctx.shadowColor = '#ff4400'
+          ctx.shadowBlur = 12
+          for (let f = 0; f < 5; f++) {
+            const fx = hx - 12 + f * 6
+            const fh = 10 + Math.sin(time * 5 + f * 1.5) * 6
+            const fireGrad = ctx.createLinearGradient(fx, hy, fx, hy - fh)
+            fireGrad.addColorStop(0, '#ff6600')
+            fireGrad.addColorStop(0.5, '#ff3300')
+            fireGrad.addColorStop(1, 'rgba(255, 200, 0, 0)')
+            ctx.fillStyle = fireGrad
+            ctx.beginPath()
+            ctx.moveTo(fx - 3, hy)
+            ctx.quadraticCurveTo(fx, hy - fh, fx + 3, hy)
+            ctx.fill()
+          }
+          ctx.shadowBlur = 0
+        } else {
+          // Spikes
+          ctx.fillStyle = '#888'
+          ctx.strokeStyle = '#ccc'
+          ctx.lineWidth = 1
+          for (let s = -15; s <= 15; s += 10) {
+            ctx.beginPath()
+            ctx.moveTo(hx + s - 5, hy)
+            ctx.lineTo(hx + s, hy - 14)
+            ctx.lineTo(hx + s + 5, hy)
+            ctx.closePath()
+            ctx.fill()
+            ctx.stroke()
+          }
+          // Danger glow
+          ctx.shadowColor = '#ff8800'
+          ctx.shadowBlur = 4
+          ctx.strokeStyle = '#ff8800'
+          ctx.lineWidth = 1
           ctx.beginPath()
-          ctx.moveTo(hx + s - 4, hy)
-          ctx.lineTo(hx + s, hy - 12)
-          ctx.lineTo(hx + s + 4, hy)
-          ctx.closePath()
-          ctx.fill()
+          ctx.moveTo(hx - 20, hy)
+          ctx.lineTo(hx + 20, hy)
+          ctx.stroke()
+          ctx.shadowBlur = 0
         }
-        ctx.shadowBlur = 0
+
+        // Hazard type label
+        ctx.fillStyle = '#ff8800'
+        ctx.font = '7px monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText((hz.type ?? '').toUpperCase(), hx, hy + 12)
       })
 
+      // --- Power-ups (question blocks) ---
       powerups.forEach((pu) => {
         const px2 = toScreenX(pu.x)
-        const py2 = toScreenY(pu.y) - 10
+        const py2 = toScreenY(pu.y)
         if (px2 < -50 || px2 > w + 50) return
+        drawQuestionBlock(ctx, px2, py2, 20, time)
 
-        ctx.fillStyle = '#ffff00'
-        ctx.shadowColor = '#ffff00'
-        ctx.shadowBlur = 12
-        ctx.beginPath()
-        ctx.arc(px2, py2, 8, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.shadowBlur = 0
-
-        ctx.fillStyle = '#000'
-        ctx.font = 'bold 8px monospace'
+        // Power-up type label
+        ctx.fillStyle = '#ffd700'
+        ctx.font = '7px monospace'
         ctx.textAlign = 'center'
-        ctx.fillText('P', px2, py2 + 3)
+        ctx.fillText((pu.type ?? '').toUpperCase(), px2, py2 + 8)
       })
 
+      // --- Collectibles (spinning coins) ---
       collectibles.forEach((c) => {
         const cx = toScreenX(c.x)
-        const cy = toScreenY(c.y) - 10
+        const cy = toScreenY(c.y) - 8
         if (cx < -50 || cx > w + 50) return
-
-        ctx.fillStyle = '#00ff00'
-        ctx.shadowColor = '#00ff00'
-        ctx.shadowBlur = 6
-        ctx.beginPath()
-        ctx.moveTo(cx, cy - 6)
-        ctx.lineTo(cx + 5, cy)
-        ctx.lineTo(cx, cy + 6)
-        ctx.lineTo(cx - 5, cy)
-        ctx.closePath()
-        ctx.fill()
-        ctx.shadowBlur = 0
+        drawCoin(ctx, cx, cy, 7, time + cx * 0.01)
       })
     })
 
+    // --- Boss (detailed sprite) ---
     if (level.boss?.enabled) {
       const bx = toScreenX(level.boss.x ?? 2300)
-      const by = toScreenY(level.boss.y ?? 200) - 30
+      const by = toScreenY(level.boss.y ?? 200)
       if (bx > -100 && bx < w + 100) {
-        ctx.fillStyle = '#880044'
+        const bSize = 40
+        // Boss body
+        ctx.fillStyle = '#228b22'
         ctx.shadowColor = '#ff0055'
-        ctx.shadowBlur = 20
-        ctx.fillRect(bx - 25, by - 25, 50, 50)
+        ctx.shadowBlur = 25
+        // Shell
+        ctx.beginPath()
+        ctx.ellipse(bx, by - bSize * 0.5, bSize * 0.8, bSize * 0.6, 0, 0, Math.PI * 2)
+        ctx.fill()
         ctx.strokeStyle = '#ff0055'
         ctx.lineWidth = 3
-        ctx.strokeRect(bx - 25, by - 25, 50, 50)
+        ctx.stroke()
         ctx.shadowBlur = 0
 
-        ctx.fillStyle = '#ff0055'
+        // Shell pattern
+        ctx.strokeStyle = '#1a6b1a'
+        ctx.lineWidth = 2
         ctx.beginPath()
-        ctx.arc(bx - 8, by - 8, 4, 0, Math.PI * 2)
-        ctx.fill()
+        ctx.moveTo(bx - bSize * 0.6, by - bSize * 0.5)
+        ctx.lineTo(bx + bSize * 0.6, by - bSize * 0.5)
+        ctx.stroke()
+
+        // Head
+        ctx.fillStyle = '#8b6914'
         ctx.beginPath()
-        ctx.arc(bx + 8, by - 8, 4, 0, Math.PI * 2)
+        ctx.ellipse(bx, by - bSize, bSize * 0.4, bSize * 0.35, 0, 0, Math.PI * 2)
         ctx.fill()
 
+        // Eyes (glowing red)
+        ctx.fillStyle = '#ff0000'
+        ctx.shadowColor = '#ff0000'
+        ctx.shadowBlur = 8
+        ctx.beginPath()
+        ctx.arc(bx - 8, by - bSize - 3, 5, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.beginPath()
+        ctx.arc(bx + 8, by - bSize - 3, 5, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.shadowBlur = 0
+
+        // Pupils
+        ctx.fillStyle = '#000'
+        ctx.beginPath()
+        ctx.arc(bx - 7, by - bSize - 3, 2, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.beginPath()
+        ctx.arc(bx + 9, by - bSize - 3, 2, 0, Math.PI * 2)
+        ctx.fill()
+
+        // Horns
+        ctx.fillStyle = '#ffd700'
+        ctx.beginPath()
+        ctx.moveTo(bx - 18, by - bSize + 2)
+        ctx.lineTo(bx - 22, by - bSize - 16)
+        ctx.lineTo(bx - 10, by - bSize - 6)
+        ctx.closePath()
+        ctx.fill()
+        ctx.beginPath()
+        ctx.moveTo(bx + 18, by - bSize + 2)
+        ctx.lineTo(bx + 22, by - bSize - 16)
+        ctx.lineTo(bx + 10, by - bSize - 6)
+        ctx.closePath()
+        ctx.fill()
+
+        // Boss name with glow
         ctx.fillStyle = '#ff0055'
-        ctx.font = 'bold 10px monospace'
+        ctx.shadowColor = '#ff0055'
+        ctx.shadowBlur = 10
+        ctx.font = 'bold 11px monospace'
         ctx.textAlign = 'center'
-        ctx.fillText(level.boss.name ?? 'BOSS', bx, by - 35)
+        ctx.fillText(level.boss.name ?? 'BOSS', bx, by - bSize - 22)
+        ctx.shadowBlur = 0
+
+        // Boss HP bar
+        const bHp = level.boss.health ?? 10
+        const bBarW = 60
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)'
+        ctx.fillRect(bx - bBarW / 2, by + 10, bBarW, 6)
+        ctx.fillStyle = '#ff0055'
+        ctx.fillRect(bx - bBarW / 2, by + 10, bBarW * (bHp / 10), 6)
+        ctx.strokeStyle = '#ff3366'
+        ctx.lineWidth = 1
+        ctx.strokeRect(bx - bBarW / 2, by + 10, bBarW, 6)
       }
     }
 
+    // --- Mario sprite ---
     const mx = marioXRef.current * scale - cam
     const my = marioYRef.current
-    ctx.fillStyle = '#ff00ff'
+    drawMarioSprite(ctx, mx, my, 32, marioFacingRef.current, frameCountRef.current)
+
+    // Mario glow effect
     ctx.shadowColor = '#ff00ff'
-    ctx.shadowBlur = 15
-    ctx.fillRect(mx - 8, my - 20, 16, 20)
-    ctx.shadowBlur = 0
-    ctx.strokeStyle = '#ffffff'
+    ctx.shadowBlur = 12
+    ctx.strokeStyle = 'rgba(255, 0, 255, 0.3)'
     ctx.lineWidth = 1
-    ctx.strokeRect(mx - 8, my - 20, 16, 20)
+    ctx.beginPath()
+    ctx.arc(mx, my - 16, 18, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.shadowBlur = 0
 
-    ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 10px monospace'
-    ctx.textAlign = 'center'
-    ctx.fillText('M', mx, my - 6)
-
-    ctx.fillStyle = 'rgba(0, 255, 255, 0.8)'
-    ctx.font = 'bold 12px monospace'
+    // --- HUD overlay ---
+    // Level name
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'
+    ctx.fillRect(4, 4, 200, 22)
+    ctx.fillStyle = '#00ffff'
+    ctx.shadowColor = '#00ffff'
+    ctx.shadowBlur = 6
+    ctx.font = 'bold 13px monospace'
     ctx.textAlign = 'left'
     ctx.fillText(level.level_name ?? 'LEVEL', 10, 20)
+    ctx.shadowBlur = 0
+
+    // Difficulty badge
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'
+    ctx.fillRect(w - 120, 4, 116, 22)
+    ctx.fillStyle = '#ff00ff'
+    ctx.font = 'bold 11px monospace'
+    ctx.textAlign = 'right'
+    ctx.fillText(`${level.difficulty ?? '?'} (${level.difficulty_score ?? 0}/10)`, w - 8, 19)
 
   }, [level])
 
@@ -609,7 +953,8 @@ function GameCanvas({
     lastTimeRef.current = performance.now()
     accumulatorRef.current = 0
 
-    const tickDuration = 80 / speed
+    // Slower tick duration for more realistic movement
+    const tickDuration = 250 / speed
 
     const animate = (time: number) => {
       if (!isPlayingRef.current || completedRef.current) return
@@ -617,9 +962,11 @@ function GameCanvas({
       const delta = time - lastTimeRef.current
       lastTimeRef.current = time
       accumulatorRef.current += delta
+      globalTimeRef.current = time * 0.001
 
       if (accumulatorRef.current >= tickDuration) {
         accumulatorRef.current -= tickDuration
+        frameCountRef.current++
 
         const idx = actionIndexRef.current
         if (idx < actions.length) {
@@ -628,18 +975,26 @@ function GameCanvas({
             const tx = action.target_x ?? marioXRef.current + 20
             const ty = action.target_y ?? marioYRef.current
 
-            marioXRef.current += (tx - marioXRef.current) * 0.3
+            // Track facing direction
+            if (action.direction === 'left' || tx < marioXRef.current) {
+              marioFacingRef.current = 'left'
+            } else if (action.direction === 'right' || tx > marioXRef.current) {
+              marioFacingRef.current = 'right'
+            }
+
+            // Smoother interpolation (slower)
+            marioXRef.current += (tx - marioXRef.current) * 0.12
             const canvas = canvasRef.current
             if (canvas) {
               const canvasH = canvas.height
-              const canvasY = 30 + (ty / 500) * (canvasH - 60)
-              marioYRef.current += (canvasY - marioYRef.current) * 0.3
+              const canvasY = 30 + (ty / 500) * (canvasH - 70)
+              marioYRef.current += (canvasY - marioYRef.current) * 0.12
 
               const canvasW = canvas.width
               const scale = Math.max(canvasW / 1200, 0.3)
               const screenX = marioXRef.current * scale - cameraXRef.current
-              if (screenX > canvasW * 0.6) {
-                cameraXRef.current += (screenX - canvasW * 0.6) * 0.15
+              if (screenX > canvasW * 0.55) {
+                cameraXRef.current += (screenX - canvasW * 0.55) * 0.08
               }
             }
           }
@@ -672,6 +1027,8 @@ function GameCanvas({
     marioXRef.current = 30
     marioYRef.current = 420
     cameraXRef.current = 0
+    marioFacingRef.current = 'right'
+    frameCountRef.current = 0
   }, [level])
 
   // Handle canvas resize
@@ -693,8 +1050,8 @@ function GameCanvas({
       ref={canvasRef}
       width={900}
       height={500}
-      className="w-full rounded border border-border"
-      style={{ imageRendering: 'auto', background: '#0d0820', height: '500px' }}
+      className="w-full rounded-lg border-2 border-primary/30"
+      style={{ imageRendering: 'pixelated', background: '#0a0618', height: '500px', boxShadow: '0 0 30px rgba(0, 255, 255, 0.1), inset 0 0 60px rgba(0, 0, 0, 0.5)' }}
     />
   )
 }
@@ -1213,28 +1570,34 @@ Generate a sequence of actions to navigate Mario through this level, defeating e
             {displayLevel ? (
               <>
                 {/* Action Indicator Bar */}
-                <Card className="bg-card/60 border-border/50 backdrop-blur-[12px]">
+                <Card className="bg-card/60 border-border/50 backdrop-blur-[12px] border-l-2 border-l-primary/60" style={{ boxShadow: currentAction ? `inset 3px 0 12px -4px ${getActionColor(currentAction.action ?? '')}30` : undefined }}>
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center gap-2">
-                        <GiRunningNinja className="w-5 h-5" style={{ color: '#ff00ff' }} />
-                        <span className="text-xs font-mono text-muted-foreground tracking-wide">CURRENT ACTION:</span>
-                        {currentAction ? (
-                          <div className="flex items-center gap-2">
-                            <Badge style={{ backgroundColor: getActionColor(currentAction.action ?? ''), color: '#000' }} className="text-xs font-mono font-bold">
-                              {currentAction.action ?? 'IDLE'}
-                            </Badge>
-                            <span className="text-xs font-mono text-foreground max-w-[300px] truncate">{currentAction.reason ?? ''}</span>
-                            <Badge variant={getRiskBadgeVariant(currentAction.risk_level ?? 'low')} className="text-[9px] font-mono">
-                              {(currentAction.risk_level ?? 'low').toUpperCase()}
-                            </Badge>
-                          </div>
-                        ) : (
-                          <span className="text-xs font-mono text-muted-foreground">Awaiting simulation...</span>
-                        )}
+                      <div className="flex items-center gap-3">
+                        <div className="w-7 h-7 rounded flex items-center justify-center bg-primary/10 border border-primary/30" style={{ boxShadow: '0 0 8px rgba(255,0,255,0.15)' }}>
+                          <GiRunningNinja className="w-4 h-4" style={{ color: '#ff00ff' }} />
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-[9px] font-mono text-muted-foreground tracking-widest uppercase">Current Action</span>
+                          {currentAction ? (
+                            <div className="flex items-center gap-2">
+                              <Badge style={{ backgroundColor: getActionColor(currentAction.action ?? ''), color: '#000', boxShadow: `0 0 8px ${getActionColor(currentAction.action ?? '')}40` }} className="text-xs font-mono font-bold">
+                                {currentAction.action ?? 'IDLE'}
+                              </Badge>
+                              <span className="text-xs font-mono text-foreground max-w-[280px] truncate">{currentAction.reason ?? ''}</span>
+                              <Badge variant={getRiskBadgeVariant(currentAction.risk_level ?? 'low')} className="text-[9px] font-mono">
+                                {(currentAction.risk_level ?? 'low').toUpperCase()}
+                              </Badge>
+                            </div>
+                          ) : (
+                            <span className="text-xs font-mono text-muted-foreground/70">Awaiting simulation...</span>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground">
-                        <span>TICK: {currentActionIndex}/{Array.isArray(displayActions?.actions) ? displayActions.actions.length : 0}</span>
+                      <div className="flex items-center gap-2 px-2 py-1 rounded bg-card/60 border border-border/30">
+                        <FiClock className="w-3 h-3 text-primary/70" />
+                        <span className="text-[10px] font-mono text-muted-foreground">TICK</span>
+                        <span className="text-[10px] font-mono font-bold text-foreground">{currentActionIndex}/{Array.isArray(displayActions?.actions) ? displayActions.actions.length : 0}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -1254,6 +1617,10 @@ Generate a sequence of actions to navigate Mario through this level, defeating e
 
                   {/* Live Stats Overlay */}
                   <div className="absolute bottom-3 left-3 bg-card/80 backdrop-blur-[12px] border border-border/50 rounded p-2.5 space-y-1 min-w-[160px]">
+                    <div className="flex items-center gap-1.5 mb-1.5 pb-1 border-b border-border/30">
+                      <FiBarChart2 className="w-3 h-3 text-primary" />
+                      <span className="text-[9px] font-mono text-primary tracking-wider font-bold">LIVE STATS</span>
+                    </div>
                     <div className="flex items-center justify-between text-[9px] font-mono">
                       <span className="text-muted-foreground">DISTANCE</span>
                       <span className="text-foreground">{currentAction?.target_x ?? 0}px</span>
@@ -1278,58 +1645,62 @@ Generate a sequence of actions to navigate Mario through this level, defeating e
                 </div>
 
                 {/* Playback Controls */}
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                  <div className="flex items-center gap-2">
-                    {!displayActions && !simulatingActions ? (
-                      <Button onClick={startSimulation} disabled={simulatingActions} className="font-mono text-xs bg-primary text-primary-foreground hover:bg-primary/90" style={{ boxShadow: '0 0 15px rgba(0,255,255,0.2)' }}>
-                        <FiPlay className="w-4 h-4 mr-2" />
-                        START SIMULATION
-                      </Button>
-                    ) : (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setIsPlaying(!isPlaying)}
-                          disabled={!displayActions}
-                          className="font-mono text-xs border-primary/50 text-primary"
-                        >
-                          {isPlaying ? <FiPause className="w-4 h-4" /> : <FiPlay className="w-4 h-4" />}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={resetSimulation}
-                          className="font-mono text-xs border-border/50"
-                        >
-                          <FiRefreshCw className="w-4 h-4" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
+                <Card className="bg-card/60 border-border/50 backdrop-blur-[12px]">
+                  <CardContent className="p-3">
+                    <div className="flex items-center justify-between flex-wrap gap-3">
+                      <div className="flex items-center gap-2">
+                        {!displayActions && !simulatingActions ? (
+                          <Button onClick={startSimulation} disabled={simulatingActions} className="font-mono text-xs bg-primary text-primary-foreground hover:bg-primary/90" style={{ boxShadow: '0 0 15px rgba(0,255,255,0.2)' }}>
+                            <FiPlay className="w-4 h-4 mr-2" />
+                            START SIMULATION
+                          </Button>
+                        ) : (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setIsPlaying(!isPlaying)}
+                              disabled={!displayActions}
+                              className="font-mono text-xs border-primary/50 text-primary"
+                            >
+                              {isPlaying ? <FiPause className="w-4 h-4" /> : <FiPlay className="w-4 h-4" />}
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={resetSimulation}
+                              className="font-mono text-xs border-border/50"
+                            >
+                              <FiRefreshCw className="w-4 h-4" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
 
-                  {displayActions && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono text-muted-foreground">SPEED:</span>
-                      {[0.5, 1, 2].map(s => (
-                        <Button
-                          key={s}
-                          variant={playbackSpeed === s ? 'default' : 'outline'}
-                          size="sm"
-                          onClick={() => setPlaybackSpeed(s)}
-                          className={`font-mono text-[10px] px-2 h-7 ${playbackSpeed === s ? 'bg-primary text-primary-foreground' : 'border-border/50'}`}
-                        >
-                          {s}x
-                        </Button>
-                      ))}
+                      {displayActions && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-mono text-muted-foreground">SPEED:</span>
+                          {[0.5, 1, 2].map(s => (
+                            <Button
+                              key={s}
+                              variant={playbackSpeed === s ? 'default' : 'outline'}
+                              size="sm"
+                              onClick={() => setPlaybackSpeed(s)}
+                              className={`font-mono text-[10px] px-2 h-7 ${playbackSpeed === s ? 'bg-primary text-primary-foreground' : 'border-border/50'}`}
+                            >
+                              {s}x
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-2 min-w-[160px]">
+                        <Progress value={Array.isArray(displayActions?.actions) && displayActions.actions.length > 0 ? (currentActionIndex / displayActions.actions.length) * 100 : 0} className="h-2 flex-1" />
+                        <span className="text-[10px] font-mono text-muted-foreground">{Array.isArray(displayActions?.actions) && displayActions.actions.length > 0 ? Math.round((currentActionIndex / displayActions.actions.length) * 100) : 0}%</span>
+                      </div>
                     </div>
-                  )}
-
-                  <div className="flex items-center gap-2 min-w-[160px]">
-                    <Progress value={Array.isArray(displayActions?.actions) && displayActions.actions.length > 0 ? (currentActionIndex / displayActions.actions.length) * 100 : 0} className="h-2 flex-1" />
-                    <span className="text-[10px] font-mono text-muted-foreground">{Array.isArray(displayActions?.actions) && displayActions.actions.length > 0 ? Math.round((currentActionIndex / displayActions.actions.length) * 100) : 0}%</span>
-                  </div>
-                </div>
+                  </CardContent>
+                </Card>
 
                 {actionError && (
                   <div className="p-3 rounded border border-destructive/50 bg-destructive/10 text-xs font-mono text-destructive">
