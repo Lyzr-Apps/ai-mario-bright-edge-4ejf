@@ -1,0 +1,68 @@
+{
+  "nodes": [
+    {
+      "id": "input_node",
+      "type": "Input",
+      "label": "User Input",
+      "nodeCategory": "input"
+    },
+    {
+      "id": "level_generator",
+      "type": "Agent",
+      "label": "Level Generator Agent",
+      "nodeCategory": "agent",
+      "agent_id": "699408901a8260162a98d667",
+      "config": {
+        "name": "Level Generator Agent",
+        "description": "Generates complete procedurally generated level blueprints including terrain layout, obstacle placement, enemy positions, power-up locations, dynamic hazards, and boss fight configurations based on user-selected difficulty and theme parameters. Outputs structured JSON level data.",
+        "provider": "OpenAI",
+        "model": "gpt-4.1",
+        "temperature": 0.8,
+        "top_p": 0.95,
+        "tools": [],
+        "image_output_config": null,
+        "voice_config": null,
+        "file_output": false
+      }
+    },
+    {
+      "id": "mario_controller",
+      "type": "Agent",
+      "label": "Mario Controller Agent",
+      "nodeCategory": "agent",
+      "agent_id": "699408ac1a8260162a98d669",
+      "config": {
+        "name": "Mario Controller Agent",
+        "description": "Acts as Mario's AI brain - receives level blueprint data and outputs a sequence of real-time movement decisions (jump, run, duck, attack, collect) to navigate Mario through the generated level. Adapts strategy based on obstacle types, enemy patterns, and available power-ups. Outputs structured action sequences.",
+        "provider": "Anthropic",
+        "model": "claude-sonnet-4-5",
+        "temperature": 0.5,
+        "top_p": 0.9,
+        "tools": [],
+        "image_output_config": null,
+        "voice_config": null,
+        "file_output": false
+      }
+    },
+    {
+      "id": "output_node",
+      "type": "Output",
+      "label": "Output",
+      "nodeCategory": "end"
+    }
+  ],
+  "edges": [
+    {
+      "source": "input_node",
+      "target": "level_generator"
+    },
+    {
+      "source": "level_generator",
+      "target": "mario_controller"
+    },
+    {
+      "source": "mario_controller",
+      "target": "output_node"
+    }
+  ]
+}

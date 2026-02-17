@@ -1,0 +1,100 @@
+{
+  "agent_name": "Mario Controller Agent",
+  "agent_id": "699408ac1a8260162a98d669",
+  "description": "Acts as Mario's AI brain - receives level blueprint data and outputs a sequence of real-time movement decisions (jump, run, duck, attack, collect) to navigate Mario through the generated level. Adapts strategy based on obstacle types, enemy patterns, and available power-ups. Outputs structured action sequences.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "strategy": "string",
+    "actions": [
+      {
+        "tick": "number",
+        "action": "string",
+        "direction": "string",
+        "target_x": "number",
+        "target_y": "number",
+        "reason": "string",
+        "risk_level": "string"
+      }
+    ],
+    "power_up_usage": [
+      {
+        "tick": "number",
+        "power_up": "string",
+        "reason": "string"
+      }
+    ],
+    "boss_strategy": {
+      "approach": "string",
+      "attack_windows": [
+        {
+          "after_attack": "string",
+          "action": "string",
+          "timing": "string"
+        }
+      ]
+    },
+    "predicted_outcome": {
+      "success_probability": "number",
+      "estimated_score": "number",
+      "enemies_defeated": "number",
+      "powerups_collected": "number",
+      "coins_collected": "number",
+      "estimated_completion_percent": "number",
+      "lives_remaining": "number"
+    }
+  },
+  "example_response": {
+    "strategy": "Balanced approach - collect power-ups early, defeat accessible enemies, avoid high-risk hazards",
+    "actions": [
+      {
+        "tick": 1,
+        "action": "RUN",
+        "direction": "right",
+        "target_x": 100,
+        "target_y": 0,
+        "reason": "Begin level traversal",
+        "risk_level": "low"
+      },
+      {
+        "tick": 30,
+        "action": "JUMP",
+        "direction": "right",
+        "target_x": 150,
+        "target_y": 100,
+        "reason": "Jump to reach platform with mushroom power-up",
+        "risk_level": "low"
+      },
+      {
+        "tick": 45,
+        "action": "COLLECT",
+        "direction": "none",
+        "target_x": 150,
+        "target_y": 150,
+        "reason": "Collect mushroom before enemy gauntlet section",
+        "risk_level": "low"
+      }
+    ],
+    "power_up_usage": [
+      {
+        "tick": 45,
+        "power_up": "mushroom",
+        "reason": "Power up before approaching enemy-dense area"
+      }
+    ],
+    "boss_strategy": {
+      "approach": "No boss in this level - focus on speed and collection",
+      "attack_windows": []
+    },
+    "predicted_outcome": {
+      "success_probability": 0.85,
+      "estimated_score": 15200,
+      "enemies_defeated": 6,
+      "powerups_collected": 4,
+      "coins_collected": 25,
+      "estimated_completion_percent": 100,
+      "lives_remaining": 2
+    }
+  }
+}

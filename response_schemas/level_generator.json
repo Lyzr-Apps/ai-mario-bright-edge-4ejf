@@ -1,0 +1,129 @@
+{
+  "agent_name": "Level Generator Agent",
+  "agent_id": "699408901a8260162a98d667",
+  "description": "Generates complete procedurally generated level blueprints including terrain layout, obstacle placement, enemy positions, power-up locations, dynamic hazards, and boss fight configurations based on user-selected difficulty and theme parameters. Outputs structured JSON level data.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "level_name": "string",
+    "theme": "string",
+    "difficulty": "string",
+    "difficulty_score": "number",
+    "total_length": "number",
+    "segments": [
+      {
+        "segment_id": "number",
+        "type": "string",
+        "start_x": "number",
+        "end_x": "number",
+        "platforms": [
+          {
+            "x": "number",
+            "y": "number",
+            "width": "number",
+            "type": "string"
+          }
+        ],
+        "enemies": [
+          {
+            "type": "string",
+            "x": "number",
+            "y": "number",
+            "behavior": "string",
+            "health": "number"
+          }
+        ],
+        "hazards": [
+          {
+            "type": "string",
+            "x": "number",
+            "y": "number",
+            "pattern": "string"
+          }
+        ],
+        "powerups": [
+          {
+            "type": "string",
+            "x": "number",
+            "y": "number"
+          }
+        ],
+        "collectibles": [
+          {
+            "type": "string",
+            "x": "number",
+            "y": "number",
+            "value": "number"
+          }
+        ]
+      }
+    ],
+    "boss": {
+      "enabled": "boolean",
+      "name": "string",
+      "type": "string",
+      "health": "number",
+      "attacks": [
+        {
+          "name": "string",
+          "damage": "number",
+          "pattern": "string"
+        }
+      ],
+      "x": "number",
+      "y": "number"
+    },
+    "summary": {
+      "total_enemies": "number",
+      "total_hazards": "number",
+      "total_powerups": "number",
+      "total_collectibles": "number",
+      "estimated_completion_time": "number"
+    }
+  },
+  "example_response": {
+    "level_name": "Mushroom Mayhem",
+    "theme": "Classic Platformer",
+    "difficulty": "Medium",
+    "difficulty_score": 5,
+    "total_length": 3000,
+    "segments": [
+      {
+        "segment_id": 1,
+        "type": "start",
+        "start_x": 0,
+        "end_x": 500,
+        "platforms": [
+          { "x": 100, "y": 100, "width": 200, "type": "solid" }
+        ],
+        "enemies": [
+          { "type": "goomba", "x": 300, "y": 0, "behavior": "patrol", "health": 1 }
+        ],
+        "hazards": [],
+        "powerups": [
+          { "type": "mushroom", "x": 150, "y": 150 }
+        ],
+        "collectibles": [
+          { "type": "coin", "x": 200, "y": 120, "value": 10 }
+        ]
+      }
+    ],
+    "boss": {
+      "enabled": false,
+      "name": "none",
+      "type": "none",
+      "health": 0,
+      "attacks": [],
+      "x": 0,
+      "y": 0
+    },
+    "summary": {
+      "total_enemies": 8,
+      "total_hazards": 4,
+      "total_powerups": 5,
+      "total_collectibles": 30,
+      "estimated_completion_time": 120
+    }
+  }
+}

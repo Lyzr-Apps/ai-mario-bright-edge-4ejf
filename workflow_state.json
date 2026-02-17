@@ -1,0 +1,30 @@
+{
+  "agents": {
+    "level_generator": {
+      "agent_id": "699408901a8260162a98d667",
+      "name": "Level Generator Agent",
+      "provider": "OpenAI",
+      "model": "gpt-4.1",
+      "temperature": 0.8,
+      "top_p": 0.95,
+      "type": "independent",
+      "image_output_config": null,
+      "voice_config": null,
+      "file_output": false
+    },
+    "mario_controller": {
+      "agent_id": "699408ac1a8260162a98d669",
+      "name": "Mario Controller Agent",
+      "provider": "Anthropic",
+      "model": "claude-sonnet-4-5",
+      "temperature": 0.5,
+      "top_p": 0.9,
+      "type": "independent",
+      "image_output_config": null,
+      "voice_config": null,
+      "file_output": false
+    }
+  },
+  "workflow_pattern": "multiple_independent",
+  "total_agents": 2
+}
