@@ -17,7 +17,7 @@ import { Separator } from '@/components/ui/separator'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FiPlay, FiPause, FiRefreshCw, FiSettings, FiZap, FiShield, FiTarget, FiStar, FiTrendingUp, FiBarChart2, FiClock, FiAward, FiChevronRight } from 'react-icons/fi'
-import { GiMushroom, GiCrossedSwords, GiRunningNinja, GiTrophy, GiCrown, GiSkull, GiGhost, GiSpikesHalf } from 'react-icons/gi'
+import { GiMushroom, GiCrossedSwords, GiRunningNinja, GiTrophy, GiCrown, GiDeathSkull, GiGhost, GiSpikesHalf } from 'react-icons/gi'
 import { HiLightningBolt } from 'react-icons/hi'
 import { RiGamepadLine, RiSwordLine } from 'react-icons/ri'
 
@@ -322,7 +322,7 @@ function ThemeIcon({ id, className }: { id: string; className?: string }) {
   switch (id) {
     case 'gamepad': return <RiGamepadLine className={className} />
     case 'spikes': return <GiSpikesHalf className={className} />
-    case 'skull': return <GiSkull className={className} />
+    case 'skull': return <GiDeathSkull className={className} />
     case 'sword': return <RiSwordLine className={className} />
     case 'ghost': return <GiGhost className={className} />
     case 'mushroom': return <GiMushroom className={className} />
@@ -1503,7 +1503,7 @@ Generate a sequence of actions to navigate Mario through this level, defeating e
                 { label: 'TOTAL RUNS', value: totalRuns, color: '#00ffff', icon: <FiBarChart2 className="w-5 h-5" /> },
                 { label: 'AVG COMPLETION', value: `${avgCompletion}%`, color: '#ff00ff', icon: <FiTrendingUp className="w-5 h-5" /> },
                 { label: 'BEST SCORE', value: bestScore.toLocaleString(), color: '#ffff00', icon: <GiTrophy className="w-5 h-5" /> },
-                { label: 'ENEMIES DEFEATED', value: totalEnemies, color: '#ff0055', icon: <GiSkull className="w-5 h-5" /> },
+                { label: 'ENEMIES DEFEATED', value: totalEnemies, color: '#ff0055', icon: <GiDeathSkull className="w-5 h-5" /> },
                 { label: 'LEVELS CLEARED', value: levelsCleared, color: '#00ff00', icon: <FiAward className="w-5 h-5" /> },
               ].map((stat, i) => (
                 <Card key={i} className="bg-card/60 border-border/50 backdrop-blur-[12px] relative overflow-hidden">
